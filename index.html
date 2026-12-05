@@ -25,6 +25,10 @@
 <script>
   function red(){var off=!navigator.onLine;document.getElementById('sin-red').style.display=off?'flex':'none';document.getElementById('app').style.display=off?'none':'block';}
   addEventListener('online',function(){location.reload()});addEventListener('offline',red);red();
+  // La plataforma avisa cuando hay una versión nueva: recargamos la app entera.
+  addEventListener('message',function(e){ if(e&&e.data&&e.data.deposito==='recargar'){ location.reload(); } });
+  // Al volver a la app después de un rato, recargar para traer la última versión.
+  var oculto=0; document.addEventListener('visibilitychange',function(){ if(document.hidden){oculto=Date.now();} else if(oculto && Date.now()-oculto>30*60*1000){ location.reload(); } });
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
 </script>
 </body>
