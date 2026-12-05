@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Depósito Reparto</title>
+<meta name="theme-color" content="#2b3440">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reparto">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  html,body{margin:0;height:100%;background:#f3f2f0;font-family:-apple-system,system-ui,Segoe UI,Roboto,Arial,sans-serif}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;padding-top:env(safe-area-inset-top);box-sizing:border-box;background:#f3f2f0}
+  #sin-red{display:none;position:fixed;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px;color:#2b3440}
+  #sin-red button{font:inherit;font-weight:600;padding:14px 22px;border-radius:12px;border:0;background:#2b3440;color:#fff}
+</style>
+</head>
+<body>
+<iframe id="app" src="https://script.google.com/macros/s/AKfycbybKMIMjNcQm111YU09W84a7urs6HRYSPduNLReU47gkIfsuXTPq7ouxk4YB7mhK0GC/exec" allow="geolocation; clipboard-write" title="Depósito Reparto"></iframe>
+<div id="sin-red"><b>Sin conexión</b><span>Revisá los datos móviles o el wifi y volvé a intentar.</span><button onclick="location.reload()">Reintentar</button></div>
+<script>
+  function red(){var off=!navigator.onLine;document.getElementById('sin-red').style.display=off?'flex':'none';document.getElementById('app').style.display=off?'none':'block';}
+  addEventListener('online',function(){location.reload()});addEventListener('offline',red);red();
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
+</script>
+</body>
+</html>
