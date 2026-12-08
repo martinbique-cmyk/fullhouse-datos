@@ -427,7 +427,7 @@ body.con-banner{padding-top:56px}
 </style>
 
 </head>
-<body data-plataforma="Depósito" data-build="web-1">
+<body data-plataforma="Depósito" data-build="web-2">
 
   <!-- Ingreso -->
   <main id="login" class="login" hidden>
@@ -513,7 +513,7 @@ body.con-banner{padding-top:56px}
    Así no se mezcla con las cuentas de Google abiertas en el navegador (era la causa del error de Drive). */
 (function () {
   var ENDPOINT = "https://script.google.com/macros/s/AKfycbybKMIMjNcQm111YU09W84a7urs6HRYSPduNLReU47gkIfsuXTPq7ouxk4YB7mhK0GC/exec";
-  var BUILD = "web-1";
+  var BUILD = "web-2";
   window.apiTransport = function (token, accion, datos) {
     if (accion === 'build') {
       // Versión de esta pantalla (version.txt en GitHub Pages): si cambia, los celulares abiertos avisan "Hay una versión nueva".
@@ -2048,19 +2048,19 @@ var cards = '<div class="grid-resumen">' +
 var tabs = '<div class="pills" role="group"><button class="pill' + (vista === 'falta' ? ' activo' : '') + '" data-accion="filtro-faltantes" data-v="falta">Qué falta</button>' +
 '<button class="pill' + (vista === 'pedidos' ? ' activo' : '') + '" data-accion="filtro-faltantes" data-v="pedidos">Pedidos</button>' +
 (vista === 'falta' ? '<button class="pill' + (S.filtro.fTodos ? ' activo' : '') + '" data-accion="filtro-faltantes" data-todos="1">Ver también lo que alcanza</button>' : '') + '</div>';
-$('#vista').innerHTML = cabecera('faltantes', false, '<button class="btn" data-accion="faltantes-pdf">' + ic('box') + 'Descargar PDF para el proveedor</button>') + '<div class="sello">Actualizado ' + new Date(d.ts || Date.now()).toLocaleTimeString('es-UY', { hour: '2-digit', minute: '2-digit' }) + '</div>' +
+$('#vista').innerHTML = cabecera('faltantes', false, '<button class="btn btn-primario" data-accion="pendientes-pdf">' + ic('box') + 'Descargar PDF de pendientes de envío</button><button class="btn" data-accion="faltantes-pdf">' + ic('box') + 'Descargar PDF para el proveedor</button>') + '<div class="sello">Actualizado ' + new Date(d.ts || Date.now()).toLocaleTimeString('es-UY', { hour: '2-digit', minute: '2-digit' }) + '</div>' +
 errores + avisos + cards + barraFiltros(tabs, 'Buscar artículo, SKU o pedido') + '<div id="cuerpo-faltantes"></div>';
 $('#buscar').addEventListener('input', function (e) { S.filtro.q = e.target.value; cuerpoFaltantes(); });
 cuerpoFaltantes();
 }
 
-function descargarFaltantesPdf(btn) {
+function descargarFaltantesPdf(btn, accion, vacio) {
 if (btn.disabled) return;
 btn.disabled = true;
 var txt = btn.innerHTML;
 btn.textContent = 'Generando PDF…';
-llamar('faltantesPdf').then(function (r) {
-if (!r.lineas) toast('No falta ningún artículo: el PDF sale vacío.', 'ok');
+llamar(accion || 'faltantesPdf').then(function (r) {
+if (!r.lineas) toast(vacio || 'No falta ningún artículo: el PDF sale vacío.', 'ok');
 var bin = atob(r.base64), n = bin.length, u = new Uint8Array(n);
 for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i);
 var url = (window.URL || window.webkitURL).createObjectURL(new Blob([u], { type: 'application/pdf' }));
@@ -4009,7 +4009,7 @@ function confirmarMulti(cm, it) {
         else if (S.vista === 'stock') vistaStock(S.datos.stock);
 else if (S.vista === 'faltantes') vistaFaltantes(S.datos.faltantes); else if (S.vista === 'compras') vistaCompras(S.datos.compras); else vistaLista(S.datos[S.vista]);
         break;
-      case 'compra-nueva': nuevaCompra(el); break; case 'compra-anular': anularCompra(el.getAttribute('data-id')); break; case 'faltantes-pdf': descargarFaltantesPdf(el); break;
+      case 'compra-nueva': nuevaCompra(el); break; case 'compra-anular': anularCompra(el.getAttribute('data-id')); break; case 'faltantes-pdf': descargarFaltantesPdf(el); break; case 'pendientes-pdf': descargarFaltantesPdf(el, 'pendientesPdf', 'No hay pedidos de Full House para preparar: el PDF sale vacío.'); break;
 case 'filtro-faltantes':
 if (el.getAttribute('data-v')) S.filtro.fvista = el.getAttribute('data-v');
 if (el.getAttribute('data-todos')) S.filtro.fTodos = !S.filtro.fTodos;
