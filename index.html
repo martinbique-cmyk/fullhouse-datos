@@ -427,7 +427,7 @@ body.con-banner{padding-top:56px}
 </style>
 
 </head>
-<body data-plataforma="Depósito" data-build="web-5">
+<body data-plataforma="Depósito" data-build="web-6">
 
   <!-- Ingreso -->
   <main id="login" class="login" hidden>
@@ -513,7 +513,7 @@ body.con-banner{padding-top:56px}
    Así no se mezcla con las cuentas de Google abiertas en el navegador (era la causa del error de Drive). */
 (function () {
   var ENDPOINT = "https://script.google.com/macros/s/AKfycbybKMIMjNcQm111YU09W84a7urs6HRYSPduNLReU47gkIfsuXTPq7ouxk4YB7mhK0GC/exec";
-  var BUILD = "web-5";
+  var BUILD = "web-6";
   window.apiTransport = function (token, accion, datos) {
     if (accion === 'build') {
       // Versión de esta pantalla (version.txt en GitHub Pages): si cambia, los celulares abiertos avisan "Hay una versión nueva".
@@ -1870,12 +1870,7 @@ function resultadoDac(dac, ped, tienda, id) {
     return false;
   }
   toast('DAC: ' + (dac.error || 'no se pudo crear el envío'), 'mal', 15000);
-  confirmar({ titulo: 'Despacho DAC pendiente', texto: 'No se pudo generar el envío en DAC para el pedido <b>' + esc(ped.numero || id) + '</b>:<br>' + esc(dac.error || 'error desconocido') + '<br>El pedido quedó armado. ¿Reintentar ahora?', ok: 'Reintentar', cancelar: 'Más tarde' }).then(function (si) {
-    if (!si) return;
-    llamar('dacReintentar', { tienda: tienda, pedidoId: id }).then(function (r) {
-      resultadoDac(r.dac, ped, tienda, id);
-    }).catch(function (e) { if (!manejarError(e)) toast(e.message, 'mal', 10000); });
-  });
+  toast('Despacho DAC pendiente del pedido ' + (ped.numero || id) + '. El pedido quedó armado.', 'av', 12000);
   return false;
 }
   function armar(id, tienda, boton) {
