@@ -427,7 +427,7 @@ body.con-banner{padding-top:56px}
 </style>
 
 </head>
-<body data-plataforma="Depósito" data-build="web-3">
+<body data-plataforma="Depósito" data-build="web-4">
 
   <!-- Ingreso -->
   <main id="login" class="login" hidden>
@@ -513,7 +513,7 @@ body.con-banner{padding-top:56px}
    Así no se mezcla con las cuentas de Google abiertas en el navegador (era la causa del error de Drive). */
 (function () {
   var ENDPOINT = "https://script.google.com/macros/s/AKfycbybKMIMjNcQm111YU09W84a7urs6HRYSPduNLReU47gkIfsuXTPq7ouxk4YB7mhK0GC/exec";
-  var BUILD = "web-3";
+  var BUILD = "web-4";
   window.apiTransport = function (token, accion, datos) {
     if (accion === 'build') {
       // Versión de esta pantalla (version.txt en GitHub Pages): si cambia, los celulares abiertos avisan "Hay una versión nueva".
@@ -638,13 +638,14 @@ body.con-banner{padding-top:56px}
    * ========================================================= */
   var S = {
     token: null, usuario: '', rol: '', plataforma: document.body.getAttribute('data-plataforma') || 'Depósito',
-    tiendas: [], etiqueta: { ancho: 100, alto: 150 },
+    tiendas: [], etiqueta: { ancho: 80, alto: 50, giro: '90' },
     vista: 'inicio', datos: {}, cargando: {}, filtro: { tienda: 'Todas', q: '' },
     badges: {}, sel: {}, config: null, pruebas: {}, enviando: {}, editando: null,
     stockEdits: {}, stockMapa: {}, variantes: {}, cargandoVar: {}, prod: {},
     diasEnviados: 30, tipoEnviados: 'Todas', tandasAbiertas: {}, dacCad: '', dacIncl: false, tabEnt: '',
     build: document.body.getAttribute('data-build') || ''
   };
+  setTimeout(function () { if (!S.build || document.getElementById('tag-version')) return; var t = document.createElement('div'); t.id = 'tag-version'; t.textContent = S.build; t.style.cssText = 'position:fixed;right:8px;bottom:4px;font-size:11px;color:#888;z-index:50;pointer-events:none'; document.body.appendChild(t); }, 0);
 
   /* Colores sugeridos para las tiendas conocidas (y una paleta de reserva para otras). */
   var COLORES_SUGERIDOS = { 'mauve': '#B5446E', 'full house': '#1F7A6D', 'seca': '#6B4FD8' };
@@ -689,11 +690,13 @@ body.con-banner{padding-top:56px}
     b.innerHTML = '<span>Hay una versión nueva de la plataforma</span><button class="btn btn-primario" type="button" id="btn-actualizar-version">Actualizar ahora</button>';
     document.body.appendChild(b);
     document.body.classList.add('con-banner');
-    document.getElementById('btn-actualizar-version').addEventListener('click', function () {
-      this.disabled = true; this.textContent = 'Actualizando…';
+    var actualizarYa = function () {
+      var bt = document.getElementById('btn-actualizar-version'); if (bt) { bt.disabled = true; bt.textContent = 'Actualizando…'; }
       try { window.top.postMessage({ deposito: 'recargar' }, '*'); } catch (e) { /* sin shell */ }
       setTimeout(function () { try { location.reload(); } catch (e) { /* nada */ } }, 800);
-    });
+    };
+    document.getElementById('btn-actualizar-version').addEventListener('click', actualizarYa);
+    setTimeout(actualizarYa, 2500); // se actualiza sola
   }
   var ultimoChequeo = 0;
   document.addEventListener('visibilitychange', function () {
@@ -779,31 +782,47 @@ body.con-banner{padding-top:56px}
     };
   }
 
+  function giroEtiqueta() { var g = S.etiqueta && S.etiqueta.giro; return (g === '0' || g === '90' || g === '270') ? g : '90'; }
   function etiquetaHTML(e) {
-    var w = +S.etiqueta.ancho || 100, h = +S.etiqueta.alto || 150;
-    var u = Math.min(w / 100, h / 150);
+    var w = +S.etiqueta.ancho || 80, h = +S.etiqueta.alto || 50;
+    // Diseño pensado para 80 x 50 mm; en otros tamaños escala todo proporcionalmente.
+    var u = Math.min(w / 80, h / 50);
+    var giro = giroEtiqueta();
+    var pw = giro === '0' ? w : h, ph = giro === '0' ? h : w;
+    var rot = giro === '90' ? 'position:absolute;top:0;left:' + pw + 'mm;transform-origin:0 0;transform:rotate(90deg);' : giro === '270' ? 'position:absolute;left:0;top:' + ph + 'mm;transform-origin:0 0;transform:rotate(-90deg);' : '';
     var mm = function (n) { return (n * u).toFixed(2) + 'mm'; };
     var esMvd = e.envio === 'Montevideo';
-    var grande = esMvd ? 'MONTEVIDEO' : 'INTERIOR · DAC';
     var lugar = [e.ciudad, e.departamento].filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(' · ');
+    var wd = w / u - 6, hd = h / u - 28;
+    var dirs = e.lineas.slice(); if (lugar) dirs.push(lugar + (e.cp ? ' (' + e.cp + ')' : ''));
+    var nl = function (t, fs, cw) { return Math.max(1, Math.ceil(String(t).length * fs * cw / wd)); };
+    var k = 1;
+    for (; k > 0.35; k -= 0.025) {
+      var alto = nl(e.cliente, 7.4 * k, 0.62) * 7.4 * k * 1.05;
+      dirs.forEach(function (d) { alto += nl(d, 5.4 * k, 0.56) * 5.4 * k * 1.1; });
+      if (e.telefono) alto += nl('Tel: ' + e.telefono, 7 * k, 0.64) * 7 * k * 1.05;
+      alto += 0.9 * k * (dirs.length + (e.telefono ? 1 : 0));
+      if (alto <= hd) break;
+    }
+    var grande = esMvd ? 'MONTEVIDEO' : 'INTERIOR · DAC';
     return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Etiqueta ' + esc(e.numero) + '</title><style>' +
-      '@page{size:' + w + 'mm ' + h + 'mm;margin:0}' +
+      '@page{size:' + pw + 'mm ' + ph + 'mm;margin:0}' +
       '*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#000}' +
-      'body{width:' + w + 'mm;height:' + h + 'mm;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-      '.et{width:' + w + 'mm;height:' + h + 'mm;padding:' + mm(5) + ';display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;page-break-inside:avoid}' +
-      '.top{border-bottom:' + mm(1.2) + ' solid #000;padding-bottom:' + mm(3) + '}' +
-      '.tienda{font-size:' + mm(8) + ';font-weight:700;text-transform:uppercase;letter-spacing:.02em}' +
-      '.num{font-size:' + mm(14) + ';font-weight:900;line-height:1.05}' +
-      '.mid{flex:1;padding:' + mm(4) + ' 0;display:flex;flex-direction:column;gap:' + mm(2) + ';justify-content:center}' +
-      '.cli{font-size:' + mm(9) + ';font-weight:800;line-height:1.1}' +
-      '.dir{font-size:' + mm(6.4) + ';line-height:1.2}' +
-      '.tel{font-size:' + mm(7.5) + ';font-weight:700;margin-top:' + mm(1) + '}' +
-      '.bot{border-top:' + mm(1.2) + ' solid #000;padding-top:' + mm(3) + ';text-align:center}' +
-      '.envio{font-size:' + mm(esMvd ? 11 : 8.5) + ';font-weight:900;letter-spacing:.02em;line-height:1.05}' +
-      '.chico{font-size:' + mm(4.6) + ';margin-top:' + mm(1.5) + '}' +
+      'body{width:' + pw + 'mm;height:' + ph + 'mm;overflow:hidden;position:relative;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.et{' + rot + 'width:' + w + 'mm;height:' + h + 'mm;padding:' + mm(2) + ' ' + mm(3) + ';display:flex;flex-direction:column;overflow:hidden;page-break-inside:avoid}' +
+      '.top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:' + mm(0.6) + ' solid #000;padding-bottom:' + mm(0.8) + '}' +
+      '.tienda{font-size:' + mm(3.6) + ';font-weight:700;text-transform:uppercase;letter-spacing:.02em}' +
+      '.num{font-size:' + mm(5.6) + ';font-weight:900}' +
+      '.mid{flex:1;min-height:0;overflow:hidden;font-size:' + mm(k) + ';display:flex;flex-direction:column;justify-content:center;gap:0.9em}' +
+      '.cli{font-size:7.4em;font-weight:900;line-height:1.05}' +
+      '.dir{font-size:5.4em;font-weight:600;line-height:1.1}' +
+      '.tel{font-size:7em;font-weight:900;line-height:1.05}' +
+      '.bot{border-top:' + mm(0.6) + ' solid #000;padding-top:' + mm(0.8) + ';display:flex;justify-content:space-between;align-items:baseline}' +
+      '.envio{font-size:' + mm(4.6) + ';font-weight:900;letter-spacing:.02em}' +
+      '.chico{font-size:' + mm(3.6) + '}' +
       '</style></head><body><div class="et">' +
       '<div class="top"><div class="tienda">' + esc(e.tienda) + '</div><div class="num">Pedido ' + esc(e.numero) + '</div></div>' +
-      '<div class="mid"><div class="cli">' + esc(e.cliente) + '</div>' +
+      '<div class="mid" id="mid"><div class="cli">' + esc(e.cliente) + '</div>' +
       e.lineas.map(function (l) { return '<div class="dir">' + esc(l) + '</div>'; }).join('') +
       (lugar ? '<div class="dir">' + esc(lugar) + (e.cp ? ' (' + esc(e.cp) + ')' : '') + '</div>' : '') +
       (e.telefono ? '<div class="tel">Tel: ' + esc(e.telefono) + '</div>' : '') + '</div>' +
@@ -3748,6 +3767,7 @@ function confirmarMulti(cm, it) {
         '<form class="fila-form" data-form="etiqueta"><label class="campo"><span>Ancho (mm)</span><input name="ancho" type="number" min="30" max="300" step="0.5" value="' + esc(d.etiqueta.ancho) + '" required></label>' +
         '<label class="campo"><span>Alto (mm)</span><input name="alto" type="number" min="30" max="400" step="0.5" value="' + esc(d.etiqueta.alto) + '" required></label>' +
         '<label class="campo" style="flex-direction:row;align-items:center;gap:8px;white-space:nowrap"><input name="auto" type="checkbox"' + (d.etiqueta.auto === false ? '' : ' checked') + '> <span>Imprimir etiqueta al armar</span></label>' +
+        '<label class="campo"><span>Giro de la etiqueta</span><select name="giro"><option value="0"' + (giroEtiqueta() === '0' ? ' selected' : '') + '>Sin girar</option><option value="90"' + (giroEtiqueta() === '90' ? ' selected' : '') + '>Girar 90° a la derecha</option><option value="270"' + (giroEtiqueta() === '270' ? ' selected' : '') + '>Girar 90° a la izquierda</option></select></label>' +
         '<button class="btn btn-primario" type="submit">Guardar</button><button class="btn" type="button" data-accion="prueba-etiqueta">' + ic('printer') + 'Imprimir prueba</button></form></div>';
 
       html += '<div class="card cfg-bloque"><h3>Despacho DAC</h3><p>Al confirmar un despacho en DAC, el número de guía se carga solo en el seguimiento del pedido en Shopify.</p>' +
@@ -4125,6 +4145,7 @@ case 'tab-ent': {
         break;
       }
       case 'prueba-etiqueta':
+        var selGiro = document.querySelector('select[name="giro"]'); if (selGiro) S.etiqueta = Object.assign({}, S.etiqueta, { giro: selGiro.value });
         imprimirEtiqueta({ tienda: 'Tienda de prueba', numero: '#0000', cliente: 'Nombre Apellido', lineas: ['Calle de Ejemplo 1234, apto 5'], ciudad: 'Montevideo', departamento: 'Montevideo', cp: '11300', telefono: '099 123 456', envio: 'Montevideo', cant: 3 });
         break;
       case 'probar': {
