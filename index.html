@@ -427,7 +427,7 @@ body.con-banner{padding-top:56px}
 </style>
 
 </head>
-<body data-plataforma="Depósito" data-build="web-4">
+<body data-plataforma="Depósito" data-build="web-5">
 
   <!-- Ingreso -->
   <main id="login" class="login" hidden>
@@ -513,7 +513,7 @@ body.con-banner{padding-top:56px}
    Así no se mezcla con las cuentas de Google abiertas en el navegador (era la causa del error de Drive). */
 (function () {
   var ENDPOINT = "https://script.google.com/macros/s/AKfycbybKMIMjNcQm111YU09W84a7urs6HRYSPduNLReU47gkIfsuXTPq7ouxk4YB7mhK0GC/exec";
-  var BUILD = "web-4";
+  var BUILD = "web-5";
   window.apiTransport = function (token, accion, datos) {
     if (accion === 'build') {
       // Versión de esta pantalla (version.txt en GitHub Pages): si cambia, los celulares abiertos avisan "Hay una versión nueva".
@@ -752,6 +752,14 @@ body.con-banner{padding-top:56px}
    *  Impresión (iframe oculto + print())
    * ========================================================= */
   function imprimirHTML(html) {
+    // iPhone/iPad: print() dentro de un iframe oculto imprime TODA la pantalla; se abre una ventana aparte solo con la etiqueta.
+    var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (ios) {
+      try {
+        var w = window.open('', '_blank');
+        if (w) { w.document.open(); w.document.write(html); w.document.close(); setTimeout(function () { try { w.focus(); w.print(); } catch (e) { /* nada */ } }, 400); return; }
+      } catch (e) { /* cae al iframe */ }
+    }
     var f = document.createElement('iframe');
     f.setAttribute('aria-hidden', 'true');
     f.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;height:600px;border:0';
