@@ -2,11 +2,12 @@
 
 Cada 2 horas, GitHub ejecuta `scripts/update.mjs`, que consulta Shopify y Meta y actualiza `data.json`. No usa IA y es gratis. Si algo falla (token vencido, error de la API), el proceso queda en rojo y GitHub te envía un mail; `data.json` no se modifica.
 
-## 1. Shopify: token de acceso
-1. En el admin de Shopify: Configuración > Apps y canales de venta > Desarrollar apps > Crear una app.
-2. En "Configuración de la API de Admin" marca los permisos: `read_reports`, `read_orders` y `read_analytics` (si aparece).
-3. Instala la app y copia el "Token de acceso de la API de Admin" (empieza con `shpat_`; se muestra una sola vez).
-4. Anota también el dominio interno de la tienda, del tipo `xxxx.myshopify.com`.
+## 1. Shopify: app del Dev Dashboard
+Las apps nuevas de Shopify no entregan un token fijo `shpat_`: entregan un ID de cliente y un secreto, y el script pide solo un token Admin API (válido 24 h) en cada ejecución.
+1. Entra en dev.shopify.com (Dev Dashboard) y crea una app.
+2. En la configuración de la versión de la app, define los alcances (scopes): `read_reports` y `read_orders`.
+3. Publica la versión e instala la app en la tienda `m0c0mb-ii.myshopify.com`.
+4. En los ajustes de la app copia el ID de cliente y el secreto.
 
 ## 2. Meta: token y cuenta publicitaria
 1. En Meta Business Suite > Configuración del negocio > Usuarios > Usuarios del sistema: crea uno (rol Empleado).
@@ -14,10 +15,11 @@ Cada 2 horas, GitHub ejecuta `scripts/update.mjs`, que consulta Shopify y Meta y
 3. Genera un token para ese usuario con la app del negocio, permiso `ads_read` y caducidad "Nunca".
 4. Anota el ID de la cuenta publicitaria (solo los números, sin `act_`).
 
-## 3. Cargar los 4 secretos en GitHub
+## 3. Cargar los secretos en GitHub
 En el repositorio: Settings > Secrets and variables > Actions > New repository secret. Crea:
-- `SHOPIFY_SHOP` (ej. `xxxx.myshopify.com`)
-- `SHOPIFY_TOKEN`
+- `SHOPIFY_SHOP` (`m0c0mb-ii.myshopify.com`)
+- `SHOPIFY_CLIENT_ID`
+- `SHOPIFY_CLIENT_SECRET`
 - `META_TOKEN`
 - `META_AD_ACCOUNT_ID`
 

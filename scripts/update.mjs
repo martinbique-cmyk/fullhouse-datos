@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Actualizador de data.json (sin IA, sin dependencias). Node 20+.
 // Uso: node scripts/update.mjs [--dias N] [--dry-run] [--fixture carpeta] [--hoy YYYY-MM-DD]
-// Variables: SHOPIFY_SHOP, SHOPIFY_TOKEN, META_TOKEN, META_AD_ACCOUNT_ID
+// Variables: SHOPIFY_SHOP, SHOPIFY_CLIENT_ID + SHOPIFY_CLIENT_SECRET (o, alternativa, SHOPIFY_TOKEN), META_TOKEN, META_AD_ACCOUNT_ID
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,6 +52,28 @@ async function pedir(url, init, etiqueta) {
 const env = (n) => process.env[n] || fallar(`Falta la variable de entorno ${n}`);
 
 // ---------- Shopify (ShopifyQL vía Admin GraphQL) ----------
+let tokenShopify = null;
+// Con SHOPIFY_CLIENT_ID + SHOPIFY_CLIENT_SECRET (apps del Dev Dashboard) se pide un token de 24 h por
+// client credentials grant. Si no existen, se usa SHOPIFY_TOKEN (token estático shpat_).
+async function obtenerTokenShopify() {
+  const id = process.env.SHOPIFY_CLIENT_ID, secreto = process.env.SHOPIFY_CLIENT_SECRET;
+  if (!id || !secreto) { tokenShopify = env('SHOPIFY_TOKEN'); return; }
+  const etiqueta = 'Shopify token (client credentials)';
+  let res;
+  try {
+    res = await fetch(`https://${env('SHOPIFY_SHOP')}/admin/oauth/access_token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+      body: new URLSearchParams({ grant_type: 'client_credentials', client_id: id, client_secret: secreto }).toString(),
+    });
+  } catch (e) { fallar(`${etiqueta}: error de red (${e.message})`); }
+  const txt = await res.text();
+  if (res.status !== 200) fallar(`${etiqueta}: HTTP ${res.status}. Revisa SHOPIFY_SHOP, SHOPIFY_CLIENT_ID y SHOPIFY_CLIENT_SECRET, y que la app esté instalada en la tienda.`);
+  let j;
+  try { j = JSON.parse(txt); } catch { fallar(`${etiqueta}: la respuesta no es JSON`); }
+  if (!j.access_token) fallar(`${etiqueta}: la respuesta no incluye access_token`);
+  tokenShopify = j.access_token;
+}
 const GQL = `query($q: String!) { shopifyqlQuery(query: $q) { tableData { columns { name dataType displayName } rows } parseErrors } }`;
 async function shopifyql(clave, consultas) {
   // consultas: lista de variantes de sintaxis; se usa la primera que no dé parseErrors
@@ -62,7 +84,7 @@ async function shopifyql(clave, consultas) {
     else {
       j = await pedir(`https://${env('SHOPIFY_SHOP')}/admin/api/${SHOPIFY_API}/graphql.json`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Shopify-Access-Token': env('SHOPIFY_TOKEN') },
+        headers: { 'Content-Type': 'application/json', 'X-Shopify-Access-Token': tokenShopify },
         body: JSON.stringify({ query: GQL, variables: { q } }),
       }, `Shopify ${clave}`);
     }
@@ -231,6 +253,7 @@ async function main() {
   const desde = fechas[0];
   console.error(`Refrescando ${fechas.length} día(s): ${desde} .. ${hoy}${FIXTURE ? ' [fixture]' : ''}${DRY ? ' [dry-run]' : ''}`);
 
+  if (!FIXTURE) await obtenerTokenShopify();
   const S = await traerShopify(desde, hoy);
   const M = await traerMeta(desde, hoy);
   const nuevos = construirDias(fechas, S, M);
